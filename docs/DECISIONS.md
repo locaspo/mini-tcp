@@ -2,7 +2,7 @@
 
 Registre de les decisions preses durant el desenvolupament, amb el motiu i les limitacions conegudes. Serveix per a la memòria (apartat de disseny) i per preparar la defensa.
 
-Última actualització: 27/11/2026 (capa 0, `minitcp/packet.py`).
+Última actualització: 17/12/2026 (apartat 5: error de checksum trobat a la transferència).
 
 ---
 
@@ -50,7 +50,7 @@ El constructor `Paquet(seq, dades)` calcula un checksum nou. Per això, en recon
 
 - **Intercanvi de lletres no es detecta:** la suma no depèn de l'ordre (`b"Hola"` i `b"Hoal"` donen 132).
 - **Només 256 valors possibles:** un error aleatori té 1 possibilitat entre 256 de passar sense detectar-se.
-- **El checksum no cobreix `seq` ni la longitud:** si l'enllaç corromp un byte de la capçalera, `es_valid()` no ho nota. TCP real sí inclou la capçalera al checksum.
+- **El checksum no cobreix `seq` ni la longitud:** si l'enllaç corromp un byte de la capçalera, `es_valid()` no ho nota. TCP real sí inclou la capçalera al checksum. **Això va causar un error real a la transferència; veure l'apartat 5.**
 
 ---
 
@@ -72,6 +72,41 @@ Decisions i limitacions:
 
 - `dades` és sempre `bytes`, no `str`. El que enviarem és un fitxer (BMP, PDF...) i són bytes en brut.
 - La longitud es calcula sempre sobre `bytes` (`len(dades)`), no sobre text, perquè un caràcter amb accent ocupa més d'un byte en UTF-8.
+
+---
+
+## 5. El checksum ha de cobrir `seq` (error trobat el 17/12/2026)
+
+**Estat: decidit, pendent d'implementar a `packet.py`.** Quan es faci, actualitzar aquest apartat amb el resultat de les proves.
+
+### Què va passar
+
+Amb pèrdua i corrupció actives (`simula(dades, 4, 0.3, 0.2, seed=5)`), el fitxer rebut **no era idèntic a l'original**, tot i que el protocol de parada i espera semblava correcte. Un espia afegit al receptor va mostrar que el tros 61 es guardava com si fos el 62, amb `es_valid() = True`.
+
+### Causa
+
+El checksum només es calculava sobre `dades` (apartat 2), així que `seq` quedava sense protecció. Seqüència de l'error:
+
+1. L'emissor envia el tros 61. El receptor el guarda (`esperat` passa a 62) i respon amb ACK 61.
+2. L'ACK es perd. L'emissor reenvia el tros 61.
+3. L'enllaç corromp el byte baix de `seq`: de 61 a 62. Les dades no canvien, així que el checksum encara quadra.
+4. El receptor veu `seq == esperat` i guarda les dades del tros 61 com si fossin el 62.
+
+Cal que es donin tres coses a la vegada: un ACK perdut, una retransmissió i una corrupció que deixi `seq` just igual al que el receptor espera. Per això només apareix amb probabilitats altes.
+
+### Decisió
+
+El checksum es calcula sobre `seq` (4 bytes, `struct.pack(">I", seq)`) **més** les dades. Es fa amb una funció auxiliar que es fa servir tant a `Paquet.__init__` com a `es_valid()`, perquè els dos càlculs siguin sempre idèntics. `calcular_checksum(dades)` no canvia.
+
+### Per què no una altra solució
+
+- **Només comprovar `seq` al receptor:** no n'hi ha prou, el receptor no té manera de saber que aquell `seq` és fals.
+- **CRC32 (4 bytes):** detectaria més errors, però canvia el format de la capçalera i no s'ha vist al curs. Queda com a ampliació (veure més avall).
+- **Cobrir també la longitud:** de moment no cal. Si la longitud puja, `des_de_bytes` llança `ValueError` perquè falten bytes. Si baixa, les dades queden tallades, la suma canvia i `es_valid()` ho detecta (llevat del cas molt rar que els bytes que sobren sumin 0 mòdul 256).
+
+### Límit que es manté
+
+Una suma mòdul 256 detecta sempre un canvi d'un sol byte de +1 (el nostre enllaç només fa això), però un error aleatori qualsevol té 1 possibilitat entre 256 de passar. Veure apartat 2.
 
 ---
 

@@ -29,6 +29,32 @@ Executades des de la terminal amb `python -c`. Hi ha una versió automatitzada a
 | Límits acceptats | `seq = 2**32 - 1`, 65.535 bytes de dades | cap error | OK |
 | Bytes sobrants | paquet + `b"basura"` | s'ignoren (decisió provisional) | OK |
 
+## Error trobat a la transferència (17/12/2026): bon exemple per a la memòria i el vídeo
+
+Històries com aquesta són les que més val la pena explicar: mostren que les proves serveixen i que s'ha entès el protocol.
+
+**Símptoma.** Amb `simula(b"hola mundo" * 50, 4, p, c, seed=5)`:
+
+| Pèrdua | Corrupció | Fitxer idèntic? | Enviaments |
+| --- | --- | --- | --- |
+| 0.0 | 0.0 | Sí | 125 |
+| 0.1 | 0.1 | Sí | 189 |
+| 0.3 | 0.2 | **No** | 491 |
+| 0.5 | 0.3 | **No** | 1038 |
+
+Amb poca pèrdua tot anava bé, per això el fallo no es veia amb proves simples.
+
+**Com es va trobar.** Es va fer un espia temporal sobre `Receptor.rep` (substituint el mètode des de fora, sense tocar el codi): cada cop que el receptor guardava un tros nou, comparava les dades amb el tros original que tocava. Va saltar al tros 62: guardat `b' mun'`, esperat `b'doho'`, amb `seq = 62` i `es_valid() = True`. `b' mun'` és en realitat el tros 61. Això va portar a mirar què passa amb `seq`.
+
+**Causa i decisió.** Veure `DECISIONS.md`, apartat 5. Resum: el checksum no cobria `seq`; una retransmissió amb `seq` corromput (de 61 a 62) va ser acceptada pel receptor com a tros nou.
+
+**Què explicar a la defensa:**
+- Per què no es veia amb poca pèrdua (calen tres coses alhora: ACK perdut, retransmissió i corrupció que deixi el `seq` just com l'esperat).
+- Per què TCP real cobreix la capçalera amb el checksum.
+- Que la solució és una peça petita, però necessitava una prova amb pèrdua i corrupció altes i comparar el fitxer sencer.
+
+**Pendent:** després d'arreglar-ho, repetir la taula de dalt i posar-hi els resultats nous. Convertir-ho en una prova `unittest` de transferència amb pèrdua 0.3 i corrupció 0.2 (capa 6).
+
 ## Idees per explicar a la memòria
 
 - Per què el checksum guardat no s'ha de recalcular en reconstruir el paquet (veure `DECISIONS.md`, apartat 2): és el que dóna sentit a `es_valid()`.
