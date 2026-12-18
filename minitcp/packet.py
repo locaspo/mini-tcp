@@ -3,10 +3,16 @@
 import struct
 
 
-def calcular_checksum(dades):
-    """Suma tots els bytes de `dades` i es queda amb el resultat mòdul 256."""
+def calcular_checksum(dades, seq=0):
+    """Suma els bytes de `dades` i els 4 bytes de `seq`, mòdul 256.
+
+    Amb seq=0 (per defecte) només compta `dades`. Incloure `seq` fa que una
+    corrupció del número de seqüència també es detecti.
+    """
     total = 0
     for byte in dades:
+        total = total + byte
+    for byte in seq.to_bytes(4, "big"):
         total = total + byte
     return total % 256
 
@@ -26,10 +32,10 @@ class Paquet:
         else: 
             self.seq = seq
             self.dades = dades
-            self.checksum = calcular_checksum(dades)
+            self.checksum = calcular_checksum(dades, seq)
 
     def es_valid(self):
-        return self.checksum == calcular_checksum(self.dades)
+        return self.checksum == calcular_checksum(self.dades, self.seq)
 
 
 def a_bytes(paquet):

@@ -27,8 +27,9 @@ Python; programació estructurada; mòduls; classes/objectes; estructures de dad
 L2 4/12/2026 (disseny) · L3 18/12/2026 (transferència completa en simulació + primeres proves) · Final 7/1/2027 12:00 (repo + PDF 6-10 pàgs + vídeo 5-7 min).
 
 ## Estat
-Actualitzat 27/11/2026.
-- Capa 0 (`packet.py`) feta: `calcular_checksum`, `Paquet` amb validació, `es_valid`, `a_bytes`, `des_de_bytes`. Decisions a `docs/DECISIONS.md`, apunts de proves a `docs/NOTES_MEMORIA.md`.
-- Capa 1 (`link.py`) en curs: `Enllac` amb pèrdua (`prob_perdua`, generador propi `rng` amb llavor) i `transmet`. L'usuari encara ha d'explicar què és `rng` i com funciona `transmet`. Falten: corrupció de bytes i retard.
-- `tests/test_packet.py` existeix (22 proves) però l'usuari ha decidit no incorporar-lo de moment: no fer-ne commit sense preguntar. Les proves `unittest` són requisit FES (capa 6).
-- Sense commit des de l'esquelet: l'usuari el farà quan vulgui. Falta entrada d'`AI_LOG.md` per a `link.py` i per als tests.
+Actualitzat 18/12/2026.
+- Capes 0 i 1 fetes: `packet.py` (checksum inclou `seq`) i `link.py` (pèrdua, corrupció, retard, llavor).
+- Capa 2 (parada i espera) funcionant a `sender.py`, `receiver.py`, `simulator.py` amb rellotge simulat simple (sense heapq). Transferència completa verificada amb pèrdua i corrupció.
+- Proves `unittest` a `tests/` (34 OK): packet, link, simulator.
+- Pendent per a la final: finestra lliscant, Reno, JSON/CSV, excepcions d'entrada, `main.py`, `metrics.py`.
+- L'usuari ha d'omplir les línies "Jo:" pendents de `docs/AI_LOG.md` i poder explicar tot el codi.

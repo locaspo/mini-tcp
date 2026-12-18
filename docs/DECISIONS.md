@@ -124,3 +124,6 @@ Una suma mòdul 256 detecta sempre un canvi d'un sol byte de +1 (el nostre enlla
 ## Canvis de decisió
 
 - **Serialització a bytes:** primer es va valorar passar objectes `Paquet` directament per l'enllaç (més simple). Es va descartar i es manté el pla original: tot passa com a bytes pel cable.
+
+## Checksum inclou el número de seqüència (18/12/26)
+Una prova de simulació va mostrar que, si el checksum només cobreix les dades, un `seq` corromput passa la verificació i es pot acceptar un tros al lloc equivocat (o un ACK que no toca). Ara el checksum suma també els 4 bytes de `seq`. Segueix sent una suma mòdul 256, simple i amb limitacions (no detecta tots els errors de múltiples bytes); és una limitació coneguda a esmentar a la memòria.

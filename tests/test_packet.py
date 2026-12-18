@@ -31,7 +31,7 @@ class TestPaquet(unittest.TestCase):
         p = Paquet(7, b"Hola")
         self.assertEqual(p.seq, 7)
         self.assertEqual(p.dades, b"Hola")
-        self.assertEqual(p.checksum, 132)
+        self.assertEqual(p.checksum, 132 + 7)  # dades (132) + bytes del seq (7)
 
     def test_dades_modificades_no_es_valid(self):
         p = Paquet(0, b"Hola")
@@ -42,6 +42,11 @@ class TestPaquet(unittest.TestCase):
         p = Paquet(0, b"Hola")
         p.dades = b"Hula"
         self.assertEqual(p.checksum, 132)
+
+    def test_seq_modificat_no_es_valid(self):
+        p = Paquet(7, b"Hola")
+        p.seq = 8
+        self.assertFalse(p.es_valid())
 
     def test_dades_text_dona_typeerror(self):
         with self.assertRaises(TypeError):
@@ -89,7 +94,7 @@ class TestBytes(unittest.TestCase):
         dolent = octets[:-1] + b"?"
         q = des_de_bytes(dolent)
         self.assertEqual(q.dades, b"Hol?")
-        self.assertEqual(q.checksum, 132)  # el de l'emissor, no el recalculat
+        self.assertEqual(q.checksum, 132 + 7)  # el de l'emissor, no el recalculat
         self.assertFalse(q.es_valid())
 
     def test_massa_curt_dona_valueerror(self):
